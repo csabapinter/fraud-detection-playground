@@ -1,0 +1,16 @@
+PREFIX aml: <tag:fd,2026:aml#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Count laundering-labeled transactions by payment format.
+# This is a quick way to see how strongly the positive class is concentrated in
+# specific transfer rails in the HI-Small split.
+
+SELECT ?paymentFormatLabel (COUNT(?tx) AS ?launderingTransactionCount)
+WHERE {
+  ?tx a aml:Transaction ;
+      aml:isLaundering true ;
+      aml:paymentFormat ?paymentFormat .
+  ?paymentFormat rdfs:label ?paymentFormatLabel .
+}
+GROUP BY ?paymentFormatLabel
+ORDER BY DESC(?launderingTransactionCount) ?paymentFormatLabel

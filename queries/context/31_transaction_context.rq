@@ -1,0 +1,69 @@
+PREFIX aml: <tag:fd,2026:aml#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Required parameter:
+# - ?tx_id   transaction identifier literal, for example HI-Small-1
+#
+# Example:
+# python scripts/3_run_sparql.py \
+#   --query queries/context/31_transaction_context.rq \
+#   --param tx_id=HI-Small-1
+#
+# Return a compact description of one transaction, including ownership,
+# currencies, format, and optional laundering-attempt membership.
+
+SELECT
+  ?tx
+  ?timestamp
+  ?fromBankCode
+  ?fromAccountNumber
+  ?fromEntityName
+  ?toBankCode
+  ?toAccountNumber
+  ?toEntityName
+  ?paymentFormatLabel
+  ?paymentCurrencyLabel
+  ?receivingCurrencyLabel
+  ?amountPaid
+  ?amountReceived
+  ?isLaundering
+  ?attemptId
+  ?patternTypeLabel
+WHERE {
+  ?tx a aml:Transaction ;
+      aml:transactionId ?tx_id ;
+      aml:timestamp ?timestamp ;
+      aml:fromAccount ?fromAccount ;
+      aml:toAccount ?toAccount ;
+      aml:fromBank ?fromBank ;
+      aml:toBank ?toBank ;
+      aml:paymentFormat ?paymentFormat ;
+      aml:paymentCurrency ?paymentCurrency ;
+      aml:receivingCurrency ?receivingCurrency ;
+      aml:amountPaid ?amountPaid ;
+      aml:amountReceived ?amountReceived ;
+      aml:isLaundering ?isLaundering .
+
+  ?fromBank aml:bankCode ?fromBankCode .
+  ?toBank aml:bankCode ?toBankCode .
+
+  ?fromAccount aml:accountNumber ?fromAccountNumber ;
+               aml:ownedBy ?fromEntity .
+  ?toAccount aml:accountNumber ?toAccountNumber ;
+             aml:ownedBy ?toEntity .
+
+  ?fromEntity rdfs:label ?fromEntityName .
+  ?toEntity rdfs:label ?toEntityName .
+  ?paymentFormat rdfs:label ?paymentFormatLabel .
+  ?paymentCurrency rdfs:label ?paymentCurrencyLabel .
+  ?receivingCurrency rdfs:label ?receivingCurrencyLabel .
+
+  OPTIONAL {
+    ?step aml:stepTransaction ?tx .
+    ?attempt aml:hasStep ?step ;
+             aml:attemptId ?attemptId ;
+             aml:patternType ?patternType .
+    ?patternType rdfs:label ?patternTypeLabel .
+  }
+}
+LIMIT 10

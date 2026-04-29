@@ -1,0 +1,28 @@
+PREFIX aml: <tag:fd,2026:aml#>
+
+# Accounts that send to many distinct destinations are useful fan-out
+# candidates. This query is label-free on purpose: it tries to surface
+# structurally unusual senders, not just accounts already known to be positive.
+
+SELECT
+  ?fromBankCode
+  ?fromAccountNumber
+  (COUNT(?tx) AS ?transactionCount)
+  (COUNT(DISTINCT ?toAccount) AS ?distinctTargetAccountCount)
+  (COUNT(DISTINCT ?toBank) AS ?distinctTargetBankCount)
+WHERE {
+  ?tx a aml:Transaction ;
+      aml:fromAccount ?fromAccount ;
+      aml:toAccount ?toAccount ;
+      aml:toBank ?toBank .
+
+  ?fromAccount aml:accountNumber ?fromAccountNumber ;
+               aml:heldAtBank ?fromBank .
+  ?fromBank aml:bankCode ?fromBankCode .
+
+  FILTER(?fromAccount != ?toAccount)
+}
+GROUP BY ?fromBankCode ?fromAccountNumber
+HAVING (COUNT(DISTINCT ?toAccount) >= 5)
+ORDER BY DESC(?distinctTargetAccountCount) DESC(?transactionCount) ?fromBankCode ?fromAccountNumber
+LIMIT 25

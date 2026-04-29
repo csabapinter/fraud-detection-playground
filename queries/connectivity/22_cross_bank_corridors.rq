@@ -1,0 +1,27 @@
+PREFIX aml: <tag:fd,2026:aml#>
+
+# Cross-bank corridors show where transaction volume is concentrated between
+# institution pairs. This can help identify heavily used transfer routes before
+# focusing on individual accounts.
+
+SELECT
+  ?fromBankCode
+  ?toBankCode
+  (COUNT(?tx) AS ?transactionCount)
+  (COUNT(DISTINCT ?fromAccount) AS ?distinctSourceAccountCount)
+  (COUNT(DISTINCT ?toAccount) AS ?distinctTargetAccountCount)
+WHERE {
+  ?tx a aml:Transaction ;
+      aml:fromBank ?fromBank ;
+      aml:toBank ?toBank ;
+      aml:fromAccount ?fromAccount ;
+      aml:toAccount ?toAccount .
+
+  ?fromBank aml:bankCode ?fromBankCode .
+  ?toBank aml:bankCode ?toBankCode .
+
+  FILTER(?fromBank != ?toBank)
+}
+GROUP BY ?fromBankCode ?toBankCode
+ORDER BY DESC(?transactionCount) ?fromBankCode ?toBankCode
+LIMIT 25

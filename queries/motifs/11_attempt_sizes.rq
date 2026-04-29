@@ -1,0 +1,53 @@
+PREFIX aml: <tag:fd,2026:aml#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Summarize each annotated laundering attempt by step count, distinct accounts,
+# and distinct banks. This makes it easier to see how large the known motif
+# instances are before jumping into per-transaction analysis.
+
+SELECT
+  ?attemptId
+  ?patternTypeLabel
+  ?stepCount
+  ?uniqueAccountCount
+  ?uniqueBankCount
+WHERE {
+  ?attempt a aml:LaunderingAttempt ;
+           aml:attemptId ?attemptId ;
+           aml:patternType ?patternType .
+
+  ?patternType rdfs:label ?patternTypeLabel .
+
+  {
+    SELECT ?attempt (COUNT(DISTINCT ?step) AS ?stepCount)
+    WHERE {
+      ?attempt aml:hasStep ?step .
+    }
+    GROUP BY ?attempt
+  }
+
+  {
+    SELECT ?attempt (COUNT(DISTINCT ?account) AS ?uniqueAccountCount)
+    WHERE {
+      ?attempt aml:hasStep ?step .
+      ?step aml:stepTransaction ?tx .
+      { ?tx aml:fromAccount ?account . }
+      UNION
+      { ?tx aml:toAccount ?account . }
+    }
+    GROUP BY ?attempt
+  }
+
+  {
+    SELECT ?attempt (COUNT(DISTINCT ?bank) AS ?uniqueBankCount)
+    WHERE {
+      ?attempt aml:hasStep ?step .
+      ?step aml:stepTransaction ?tx .
+      { ?tx aml:fromBank ?bank . }
+      UNION
+      { ?tx aml:toBank ?bank . }
+    }
+    GROUP BY ?attempt
+  }
+}
+ORDER BY DESC(?stepCount) DESC(?uniqueAccountCount) ?attemptId

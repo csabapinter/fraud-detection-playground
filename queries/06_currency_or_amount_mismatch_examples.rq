@@ -1,0 +1,30 @@
+PREFIX aml: <tag:fd,2026:aml#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Find example transactions where the outgoing and incoming legs differ either
+# in currency or in amount. These rows are useful when exploring foreign
+# exchange behavior or other conversion-like structures in the synthetic data.
+
+SELECT
+  ?tx
+  ?paymentCurrencyLabel
+  ?receivingCurrencyLabel
+  ?amountPaid
+  ?amountReceived
+WHERE {
+  ?tx a aml:Transaction ;
+      aml:paymentCurrency ?paymentCurrency ;
+      aml:receivingCurrency ?receivingCurrency ;
+      aml:amountPaid ?amountPaid ;
+      aml:amountReceived ?amountReceived .
+
+  ?paymentCurrency rdfs:label ?paymentCurrencyLabel .
+  ?receivingCurrency rdfs:label ?receivingCurrencyLabel .
+
+  FILTER(
+    ?paymentCurrency != ?receivingCurrency ||
+    ?amountPaid != ?amountReceived
+  )
+}
+ORDER BY ?tx
+LIMIT 25

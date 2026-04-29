@@ -1,0 +1,214 @@
+@prefix aml:  <tag:fd,2026:aml#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<tag:fd,2026:ontology> a owl:Ontology ;
+  rdfs:label "Financial fraud / AML learning ontology for AMLworld-style data" ;
+  rdfs:comment "A deliberately small ontology for modeling the preprocessed AMLworld HI-Small data as RDF, with enough structure for SPARQL and lightweight OWL use without importing a large external financial ontology." .
+
+
+### Core classes
+
+aml:Bank a owl:Class ;
+  rdfs:label "Bank" ;
+  rdfs:comment "Bank resource keyed by the canonicalized bank identifier from the preprocessed tables." .
+
+aml:Account a owl:Class ;
+  rdfs:label "Account" ;
+  rdfs:comment "Account resource keyed by bank identifier plus account number." .
+
+aml:Entity a owl:Class ;
+  rdfs:label "Entity" ;
+  rdfs:comment "Owning or controlling entity attached to an account in the preprocessed accounts table." .
+
+aml:Corporation a owl:Class ;
+  rdfs:subClassOf aml:Entity ;
+  rdfs:label "Corporation" .
+
+aml:Partnership a owl:Class ;
+  rdfs:subClassOf aml:Entity ;
+  rdfs:label "Partnership" .
+
+aml:SoleProprietorship a owl:Class ;
+  rdfs:subClassOf aml:Entity ;
+  rdfs:label "Sole Proprietorship" .
+
+aml:Individual a owl:Class ;
+  rdfs:subClassOf aml:Entity ;
+  rdfs:label "Individual" .
+
+aml:Country a owl:Class ;
+  rdfs:subClassOf aml:Entity ;
+  rdfs:label "Country" .
+
+aml:Direct a owl:Class ;
+  rdfs:subClassOf aml:Entity ;
+  rdfs:label "Direct" .
+
+aml:Transaction a owl:Class ;
+  rdfs:label "Transaction" ;
+  rdfs:comment "First-class transaction resource carrying source/target accounts, amounts, currencies, payment format, timestamp, and laundering label." .
+
+aml:Currency a owl:Class ;
+  rdfs:label "Currency" ;
+  rdfs:comment "Currency concept minted from distinct values in the preprocessed transaction table." .
+
+aml:PaymentFormat a owl:Class ;
+  rdfs:label "Payment Format" ;
+  rdfs:comment "Payment format concept minted from distinct values in the preprocessed transaction table." .
+
+aml:LaunderingAttempt a owl:Class ;
+  rdfs:label "Laundering Attempt" ;
+  rdfs:comment "Attempt-level grouping derived from the preprocessed attempts table." .
+
+aml:PatternType a owl:Class ;
+  rdfs:label "Pattern Type" ;
+  rdfs:comment "Motif class such as FAN-OUT, CYCLE, or GATHER-SCATTER." .
+
+aml:AttemptStep a owl:Class ;
+  rdfs:label "Attempt Step" ;
+  rdfs:comment "Membership node used to preserve the order of transactions inside a laundering attempt." .
+
+
+### Object properties
+
+aml:heldAtBank a owl:ObjectProperty ;
+  rdfs:label "held at bank" ;
+  rdfs:domain aml:Account ;
+  rdfs:range aml:Bank ;
+  rdfs:comment "Links an account to the bank resource identified by the canonicalized bank code." .
+
+aml:ownedBy a owl:ObjectProperty ;
+  rdfs:label "owned by" ;
+  rdfs:domain aml:Account ;
+  rdfs:range aml:Entity ;
+  rdfs:comment "Links an account to the entity resource from the preprocessed accounts table." .
+
+aml:fromAccount a owl:ObjectProperty ;
+  rdfs:label "from account" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range aml:Account .
+
+aml:toAccount a owl:ObjectProperty ;
+  rdfs:label "to account" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range aml:Account .
+
+aml:fromBank a owl:ObjectProperty ;
+  rdfs:label "from bank" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range aml:Bank ;
+  rdfs:comment "Redundant with fromAccount/heldAtBank, but materialized on purpose because it simplifies queries and avoids repeated joins." .
+
+aml:toBank a owl:ObjectProperty ;
+  rdfs:label "to bank" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range aml:Bank ;
+  rdfs:comment "Redundant with toAccount/heldAtBank, but materialized on purpose because it simplifies queries and avoids repeated joins." .
+
+aml:paymentCurrency a owl:ObjectProperty ;
+  rdfs:label "payment currency" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range aml:Currency .
+
+aml:receivingCurrency a owl:ObjectProperty ;
+  rdfs:label "receiving currency" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range aml:Currency .
+
+aml:paymentFormat a owl:ObjectProperty ;
+  rdfs:label "payment format" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range aml:PaymentFormat .
+
+aml:patternType a owl:ObjectProperty ;
+  rdfs:label "pattern type" ;
+  rdfs:domain aml:LaunderingAttempt ;
+  rdfs:range aml:PatternType .
+
+aml:hasStep a owl:ObjectProperty ;
+  rdfs:label "has step" ;
+  rdfs:domain aml:LaunderingAttempt ;
+  rdfs:range aml:AttemptStep ;
+  rdfs:comment "Connects a laundering attempt to an ordered attempt-step node." .
+
+aml:stepTransaction a owl:ObjectProperty ;
+  rdfs:label "step transaction" ;
+  rdfs:domain aml:AttemptStep ;
+  rdfs:range aml:Transaction ;
+  rdfs:comment "Connects an attempt-step node to the transaction occupying that position." .
+
+
+### Datatype properties
+
+aml:bankCode a owl:DatatypeProperty ;
+  rdfs:label "bank code" ;
+  rdfs:domain aml:Bank ;
+  rdfs:range xsd:string .
+
+aml:accountNumber a owl:DatatypeProperty ;
+  rdfs:label "account number" ;
+  rdfs:domain aml:Account ;
+  rdfs:range xsd:string .
+
+aml:entityId a owl:DatatypeProperty ;
+  rdfs:label "entity id" ;
+  rdfs:domain aml:Entity ;
+  rdfs:range xsd:string .
+
+aml:transactionId a owl:DatatypeProperty ;
+  rdfs:label "transaction id" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range xsd:string .
+
+aml:attemptId a owl:DatatypeProperty ;
+  rdfs:label "attempt id" ;
+  rdfs:domain aml:LaunderingAttempt ;
+  rdfs:range xsd:string .
+
+aml:timestamp a owl:DatatypeProperty ;
+  rdfs:label "timestamp" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range xsd:dateTime .
+
+aml:amountPaid a owl:DatatypeProperty ;
+  rdfs:label "amount paid" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range xsd:decimal .
+
+aml:amountReceived a owl:DatatypeProperty ;
+  rdfs:label "amount received" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range xsd:decimal .
+
+aml:isLaundering a owl:DatatypeProperty ;
+  rdfs:label "is laundering" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range xsd:boolean .
+
+aml:datasetSplit a owl:DatatypeProperty ;
+  rdfs:label "dataset split" ;
+  rdfs:range xsd:string ;
+  rdfs:comment "Used on transactions and laundering attempts to preserve the split name from preprocessing." .
+
+aml:rowNumber a owl:DatatypeProperty ;
+  rdfs:label "row number" ;
+  rdfs:domain aml:Transaction ;
+  rdfs:range xsd:integer .
+
+aml:patternNote a owl:DatatypeProperty ;
+  rdfs:label "pattern note" ;
+  rdfs:domain aml:LaunderingAttempt ;
+  rdfs:range xsd:string .
+
+aml:attemptOrder a owl:DatatypeProperty ;
+  rdfs:label "attempt order" ;
+  rdfs:domain aml:LaunderingAttempt ;
+  rdfs:range xsd:integer .
+
+aml:positionInAttempt a owl:DatatypeProperty ;
+  rdfs:label "position in attempt" ;
+  rdfs:domain aml:AttemptStep ;
+  rdfs:range xsd:integer .

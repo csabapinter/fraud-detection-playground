@@ -1,0 +1,15 @@
+PREFIX aml: <tag:fd,2026:aml#>
+
+# Split the transaction population into same-bank and cross-bank flows.
+# The RDF model materializes both fromBank and toBank links precisely so this
+# comparison does not require repeated account-to-bank joins.
+
+SELECT ?bankRelation (COUNT(?tx) AS ?transactionCount)
+WHERE {
+  ?tx a aml:Transaction ;
+      aml:fromBank ?fromBank ;
+      aml:toBank ?toBank .
+  BIND(IF(?fromBank = ?toBank, "same-bank", "cross-bank") AS ?bankRelation)
+}
+GROUP BY ?bankRelation
+ORDER BY ?bankRelation

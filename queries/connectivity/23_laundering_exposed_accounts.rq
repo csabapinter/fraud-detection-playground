@@ -1,0 +1,29 @@
+PREFIX aml: <tag:fd,2026:aml#>
+
+# Count how often each account appears in laundering-labeled transactions.
+# This query uses the labels directly and is useful as a bridge between
+# structural exploration and later supervised modeling work.
+
+SELECT
+  ?bankCode
+  ?accountNumber
+  (COUNT(DISTINCT ?launderingTx) AS ?launderingIncidentCount)
+WHERE {
+  ?launderingTx a aml:Transaction ;
+                aml:isLaundering true .
+
+  {
+    ?launderingTx aml:fromAccount ?account .
+  }
+  UNION
+  {
+    ?launderingTx aml:toAccount ?account .
+  }
+
+  ?account aml:accountNumber ?accountNumber ;
+           aml:heldAtBank ?bank .
+  ?bank aml:bankCode ?bankCode .
+}
+GROUP BY ?bankCode ?accountNumber
+ORDER BY DESC(?launderingIncidentCount) ?bankCode ?accountNumber
+LIMIT 25

@@ -1,0 +1,31 @@
+PREFIX aml: <tag:fd,2026:aml#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Show the ordered transactions for the first laundering attempt in the bundle.
+# This query is mainly pedagogical: it demonstrates why AttemptStep exists and
+# how the ordered membership structure is traversed in SPARQL.
+
+SELECT ?attempt ?position ?tx ?timestamp ?fromBank ?toBank ?paymentFormatLabel
+WHERE {
+  {
+    SELECT ?attempt
+    WHERE {
+      ?attempt a aml:LaunderingAttempt ;
+               aml:attemptOrder ?attemptOrder .
+    }
+    ORDER BY ?attemptOrder
+    LIMIT 1
+  }
+
+  ?attempt aml:hasStep ?step .
+  ?step aml:positionInAttempt ?position ;
+        aml:stepTransaction ?tx .
+
+  ?tx aml:timestamp ?timestamp ;
+      aml:fromBank ?fromBank ;
+      aml:toBank ?toBank ;
+      aml:paymentFormat ?paymentFormat .
+
+  ?paymentFormat rdfs:label ?paymentFormatLabel .
+}
+ORDER BY ?position

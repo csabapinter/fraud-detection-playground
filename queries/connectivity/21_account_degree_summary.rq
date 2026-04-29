@@ -1,0 +1,31 @@
+PREFIX aml: <tag:fd,2026:aml#>
+
+# Summarize how exposed each account is in the transaction graph by counting
+# incident transactions and distinct counterparties in either direction.
+
+SELECT
+  ?bankCode
+  ?accountNumber
+  (COUNT(DISTINCT ?tx) AS ?incidentTransactionCount)
+  (COUNT(DISTINCT ?counterparty) AS ?distinctCounterpartyCount)
+WHERE {
+  ?account a aml:Account ;
+           aml:accountNumber ?accountNumber ;
+           aml:heldAtBank ?bank .
+  ?bank aml:bankCode ?bankCode .
+
+  {
+    ?tx a aml:Transaction ;
+        aml:fromAccount ?account ;
+        aml:toAccount ?counterparty .
+  }
+  UNION
+  {
+    ?tx a aml:Transaction ;
+        aml:toAccount ?account ;
+        aml:fromAccount ?counterparty .
+  }
+}
+GROUP BY ?bankCode ?accountNumber
+ORDER BY DESC(?incidentTransactionCount) DESC(?distinctCounterpartyCount) ?bankCode ?accountNumber
+LIMIT 25

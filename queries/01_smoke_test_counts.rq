@@ -1,0 +1,59 @@
+PREFIX aml: <tag:fd,2026:aml#>
+
+# Return one row with basic graph counts.
+# This is the first sanity check after loading a bundle because it confirms
+# that the core resource types exist and the transaction facts are present.
+
+SELECT
+  ?bankCount
+  ?accountCount
+  ?entityCount
+  ?transactionCount
+  ?launderingTransactionCount
+  ?attemptCount
+  ?attemptStepCount
+WHERE {
+  {
+    SELECT (COUNT(DISTINCT ?bank) AS ?bankCount)
+    WHERE {
+      ?bank a aml:Bank .
+    }
+  }
+  {
+    SELECT (COUNT(DISTINCT ?account) AS ?accountCount)
+    WHERE {
+      ?account a aml:Account .
+    }
+  }
+  {
+    SELECT (COUNT(DISTINCT ?entity) AS ?entityCount)
+    WHERE {
+      ?entity a aml:Entity .
+    }
+  }
+  {
+    SELECT (COUNT(DISTINCT ?transaction) AS ?transactionCount)
+    WHERE {
+      ?transaction a aml:Transaction .
+    }
+  }
+  {
+    SELECT (COUNT(DISTINCT ?launderingTx) AS ?launderingTransactionCount)
+    WHERE {
+      ?launderingTx a aml:Transaction ;
+                    aml:isLaundering true .
+    }
+  }
+  {
+    SELECT (COUNT(DISTINCT ?attempt) AS ?attemptCount)
+    WHERE {
+      ?attempt a aml:LaunderingAttempt .
+    }
+  }
+  {
+    SELECT (COUNT(DISTINCT ?step) AS ?attemptStepCount)
+    WHERE {
+      ?step a aml:AttemptStep .
+    }
+  }
+}

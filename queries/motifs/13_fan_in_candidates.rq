@@ -1,0 +1,28 @@
+PREFIX aml: <tag:fd,2026:aml#>
+
+# Accounts that receive from many distinct sources are useful fan-in
+# candidates. This complements the fan-out query and helps surface collector
+# accounts or aggregation points.
+
+SELECT
+  ?toBankCode
+  ?toAccountNumber
+  (COUNT(?tx) AS ?transactionCount)
+  (COUNT(DISTINCT ?fromAccount) AS ?distinctSourceAccountCount)
+  (COUNT(DISTINCT ?fromBank) AS ?distinctSourceBankCount)
+WHERE {
+  ?tx a aml:Transaction ;
+      aml:fromAccount ?fromAccount ;
+      aml:fromBank ?fromBank ;
+      aml:toAccount ?toAccount .
+
+  ?toAccount aml:accountNumber ?toAccountNumber ;
+             aml:heldAtBank ?toBank .
+  ?toBank aml:bankCode ?toBankCode .
+
+  FILTER(?fromAccount != ?toAccount)
+}
+GROUP BY ?toBankCode ?toAccountNumber
+HAVING (COUNT(DISTINCT ?fromAccount) >= 5)
+ORDER BY DESC(?distinctSourceAccountCount) DESC(?transactionCount) ?toBankCode ?toAccountNumber
+LIMIT 25

@@ -1,0 +1,13 @@
+PREFIX aml: <tag:fd,2026:aml#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Count laundering attempts by their annotated motif type.
+
+SELECT ?patternTypeLabel (COUNT(?attempt) AS ?attemptCount)
+WHERE {
+  ?attempt a aml:LaunderingAttempt ;
+           aml:patternType ?patternType .
+  ?patternType rdfs:label ?patternTypeLabel .
+}
+GROUP BY ?patternTypeLabel
+ORDER BY DESC(?attemptCount) ?patternTypeLabel

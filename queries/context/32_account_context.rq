@@ -1,0 +1,58 @@
+PREFIX aml: <tag:fd,2026:aml#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Required parameters:
+# - ?bank_id          bank code literal, for example 10
+# - ?account_number   account number literal, for example 8000EBD30
+#
+# Example:
+# python scripts/3_run_sparql.py \
+#   --query queries/context/32_account_context.rq \
+#   --param bank_id=10 \
+#   --param account_number=8000EBD30
+#
+# Summarize one account's ownership and graph exposure.
+
+SELECT
+  ?account
+  ?entityName
+  (COUNT(DISTINCT ?outTx) AS ?outboundTxCount)
+  (COUNT(DISTINCT ?inTx) AS ?inboundTxCount)
+  (COUNT(DISTINCT ?outCounterparty) AS ?distinctOutboundCounterpartyCount)
+  (COUNT(DISTINCT ?inCounterparty) AS ?distinctInboundCounterpartyCount)
+  (COUNT(DISTINCT ?launderingTx) AS ?launderingTouchCount)
+WHERE {
+  ?account a aml:Account ;
+           aml:accountNumber ?account_number ;
+           aml:heldAtBank ?bank ;
+           aml:ownedBy ?entity .
+
+  ?bank aml:bankCode ?bank_id .
+  ?entity rdfs:label ?entityName .
+
+  OPTIONAL {
+    ?outTx a aml:Transaction ;
+           aml:fromAccount ?account ;
+           aml:toAccount ?outCounterparty .
+  }
+
+  OPTIONAL {
+    ?inTx a aml:Transaction ;
+          aml:toAccount ?account ;
+          aml:fromAccount ?inCounterparty .
+  }
+
+  OPTIONAL {
+    ?launderingTx a aml:Transaction ;
+                  aml:isLaundering true .
+    {
+      ?launderingTx aml:fromAccount ?account .
+    }
+    UNION
+    {
+      ?launderingTx aml:toAccount ?account .
+    }
+  }
+}
+GROUP BY ?account ?entityName
+LIMIT 10

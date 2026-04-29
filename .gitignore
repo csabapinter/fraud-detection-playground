@@ -1,0 +1,12 @@
+/data/1_kaggle_download
+/data/2_preprocessed
+/data/3_rdf
+/data/3_rdf_subset
+/data/4_query_results
+/data/5_features
+/data/6_engineered_features
+/data/7_modeling
+/data/8_graph_export
+.venv/
+.nvimlog
+.DS_Store
